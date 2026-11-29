@@ -1,10 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable } from 'rxjs';
+import { catchError, map, Observable, of, timeout } from 'rxjs';
 import { APP_ENVIRONMENT } from '../config/catalog.tokens';
 import { CompanyMilestone, Garment } from '../models/catalog.models';
+import { isSafeSlug } from '../security/input-sanitizer';
 import { CatalogRepository } from './catalog.repository';
 import { LocalCatalogRepository } from './local-catalog.repository';
+
+const REQUEST_TIMEOUT_MS = 8_000;
 
 /**
  * PostgREST-backed implementation of CatalogRepository.
@@ -12,8 +15,8 @@ import { LocalCatalogRepository } from './local-catalog.repository';
  *   - GET /catalog_garments
  *   - GET /company_milestones
  *
- * Gracefully falls back to LocalCatalogRepository if the PostgREST instance
- * is unavailable, keeping the public showcase resilient.
+ * Validates slugs against operator injection, applies request timeouts, and
+ * gracefully falls back to LocalCatalogRepository if PostgREST is unavailable.
  */
 @Injectable({ providedIn: 'root' })
 export class PostgrestCatalogRepository implements CatalogRepository {
@@ -34,10 +37,17 @@ export class PostgrestCatalogRepository implements CatalogRepository {
 
     return this.http
       .get<readonly Garment[]>(`${this.baseUrl}/catalog_garments`, { params })
-      .pipe(catchError(() => this.fallback.getGarments()));
+      .pipe(
+        timeout(REQUEST_TIMEOUT_MS),
+        catchError(() => this.fallback.getGarments()),
+      );
   }
 
   getGarmentBySlug(slug: string): Observable<Garment | null> {
+    if (!isSafeSlug(slug)) {
+      return of(null);
+    }
+
     const params = new HttpParams()
       .set('select', '*')
       .set('slug', `eq.${slug}`)
@@ -46,6 +56,7 @@ export class PostgrestCatalogRepository implements CatalogRepository {
     return this.http
       .get<readonly Garment[]>(`${this.baseUrl}/catalog_garments`, { params })
       .pipe(
+        timeout(REQUEST_TIMEOUT_MS),
         map((rows) => rows[0] ?? null),
         catchError(() => this.fallback.getGarmentBySlug(slug)),
       );
@@ -58,6 +69,9 @@ export class PostgrestCatalogRepository implements CatalogRepository {
 
     return this.http
       .get<readonly CompanyMilestone[]>(`${this.baseUrl}/company_milestones`, { params })
-      .pipe(catchError(() => this.fallback.getMilestones()));
+      .pipe(
+        timeout(REQUEST_TIMEOUT_MS),
+        catchError(() => this.fallback.getMilestones()),
+      );
   }
 }

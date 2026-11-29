@@ -111,7 +111,7 @@
 
 .icon-btn {
   flex-shrink: 0;
-  width: 44px;
+  width: clamp(40px, 11vw, 44px);
   min-height: 48px;
   border: 0;
   font-size: 1.25rem;

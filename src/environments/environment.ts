@@ -7,7 +7,7 @@ export const environment: AppEnvironment = {
   company: {
     name: 'Expert',
     tagline: 'Alta Confección y Sastrería de Trayectoria',
-    foundedYear: 1998,
+    foundedYear: 2014,
     email: 'contacto@expert.com',
     phoneDisplay: '+502 2345-6789',
     whatsappNumber: '50223456789',

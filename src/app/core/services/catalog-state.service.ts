@@ -14,6 +14,11 @@ import {
   GarmentEra,
   GarmentSection,
 } from '../models/catalog.models';
+import {
+  isSafeImageSource,
+  isValidStoredGarment,
+  sanitizePlainText,
+} from '../security/input-sanitizer';
 
 const STORAGE_KEY = 'expert_custom_garments_v1';
 const EDITED_GARMENTS_KEY = 'expert_edited_garments_v1';
@@ -209,7 +214,7 @@ export class CatalogStateService {
         firstValueFrom(this.repository.getGarments()),
         firstValueFrom(this.repository.getMilestones()),
       ]);
-      const storedCustom = this.readStorageArray<Garment>(STORAGE_KEY);
+      const storedCustom = this.readStorageArray<unknown>(STORAGE_KEY).filter(isValidStoredGarment);
       const editedMap = this.readEditedMap();
       const existingIds = new Set(garments.map((item) => item.id));
       const uniqueCustom = storedCustom.filter((item) => !existingIds.has(item.id));
@@ -224,7 +229,7 @@ export class CatalogStateService {
   }
 
   addCategory(rawLabel: string): CategoryMeta | null {
-    const label = rawLabel.trim();
+    const label = sanitizePlainText(rawLabel, 60);
     if (!label) return null;
 
     const id = slugify(label);
@@ -285,7 +290,7 @@ export class CatalogStateService {
   }
 
   addSpecSubtitle(rawSubtitle: string): string | null {
-    const subtitle = rawSubtitle.trim();
+    const subtitle = sanitizePlainText(rawSubtitle, 80);
     if (!subtitle) return null;
 
     const normalized = normalizeText(subtitle);
@@ -336,8 +341,8 @@ export class CatalogStateService {
   }
 
   addGarment(input: CreateGarmentInput): Garment {
-    const title = input.title.trim();
-    const description = input.description.trim();
+    const title = sanitizePlainText(input.title, 100);
+    const description = sanitizePlainText(input.description, 280);
     const timestamp = Date.now();
     const sequence = String(this._garments().length + 1).padStart(2, '0');
     const prefix = input.section === 'opciones' ? 'OP' : 'EX';
@@ -392,8 +397,8 @@ export class CatalogStateService {
       return null;
     }
 
-    const title = input.title.trim();
-    const description = input.description.trim();
+    const title = sanitizePlainText(input.title, 100);
+    const description = sanitizePlainText(input.description, 280);
     const createdDateLabel = formatMonthYear(input.month, input.year);
     const isOption = input.section === 'opciones';
     const cleanedSpecs = this.cleanSpecs(input.customSpecs);
@@ -535,19 +540,22 @@ export class CatalogStateService {
   private cleanSpecs(specs: readonly CustomSpecItem[]): readonly CustomSpecItem[] {
     return specs
       .map((spec) => ({
-        subtitle: spec.subtitle.trim(),
-        description: spec.description.trim(),
+        subtitle: sanitizePlainText(spec.subtitle, 80),
+        description: sanitizePlainText(spec.description, 240),
       }))
       .filter((spec) => spec.subtitle.length > 0 && spec.description.length > 0);
   }
 
   private buildImages(images: readonly string[], title: string, createdDateLabel: string) {
-    return images.slice(0, 10).map((url, idx) => ({
-      url,
-      alt: `${title} — fotografía ${idx + 1}`,
-      caption: `${title} — ${createdDateLabel}`,
-      isPrimary: idx === 0,
-    }));
+    return images
+      .filter(isSafeImageSource)
+      .slice(0, 10)
+      .map((url, idx) => ({
+        url,
+        alt: `${title} — fotografía ${idx + 1}`,
+        caption: `${title} — ${createdDateLabel}`,
+        isPrimary: idx === 0,
+      }));
   }
 
   private loadInitialCategories(): readonly CategoryMeta[] {
@@ -581,7 +589,14 @@ export class CatalogStateService {
       const raw = localStorage.getItem(EDITED_GARMENTS_KEY);
       if (!raw) return {};
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? (parsed as Record<string, Garment>) : {};
+      if (!parsed || typeof parsed !== 'object') return {};
+      const safeMap: Record<string, Garment> = {};
+      for (const [id, entry] of Object.entries(parsed as Record<string, unknown>)) {
+        if (isValidStoredGarment(entry)) {
+          safeMap[id] = entry;
+        }
+      }
+      return safeMap;
     } catch {
       return {};
     }

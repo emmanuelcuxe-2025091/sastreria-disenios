@@ -25,7 +25,7 @@ describe('PostgrestCatalogRepository', () => {
             company: {
               name: 'Expert',
               tagline: 'Test',
-              foundedYear: 1998,
+              foundedYear: 2014,
               email: 'test@example.com',
               phoneDisplay: '000',
               whatsappNumber: '000',
@@ -69,5 +69,11 @@ describe('PostgrestCatalogRepository', () => {
 
     const result = await promise;
     expect(result.length).toBe(CATALOG_GARMENTS.length);
+  });
+
+  it('rejects malformed slugs without issuing a PostgREST query', async () => {
+    const result = await firstValueFrom(repository.getGarmentBySlug('bad.slug;or.(1=1)'));
+    expect(result).toBeNull();
+    httpMock.expectNone(() => true);
   });
 });

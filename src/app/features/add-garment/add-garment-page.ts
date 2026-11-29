@@ -11,6 +11,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Garment, GarmentCategory, GarmentSection } from '../../core/models/catalog.models';
+import { hasValidImageMagicBytes, isAllowedImageMime } from '../../core/security/input-sanitizer';
 import { CatalogStateService } from '../../core/services/catalog-state.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { SectionHeaderComponent } from '../../shared/components/section-header/section-header';
@@ -419,12 +420,17 @@ export class AddGarmentPageComponent implements OnInit {
 
     const added: UploadedImage[] = [];
     for (const file of filesToProcess) {
-      if (!file.type.startsWith('image/')) {
-        warnings.push(`"${file.name}" no es una imagen válida.`);
+      if (!isAllowedImageMime(file.type)) {
+        warnings.push(`"${file.name}" no es una imagen permitida (use JPG, PNG, WebP o GIF).`);
         continue;
       }
       if (file.size > MAX_IMAGE_BYTES) {
         warnings.push(`"${file.name}" supera el límite de 5 MB.`);
+        continue;
+      }
+      const validSignature = await hasValidImageMagicBytes(file);
+      if (!validSignature) {
+        warnings.push(`"${file.name}" no pasó la verificación de seguridad de imagen.`);
         continue;
       }
       try {
