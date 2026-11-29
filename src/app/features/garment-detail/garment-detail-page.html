@@ -13,9 +13,15 @@
         <section class="gallery" aria-label="Fotografías de la prenda">
           @if (activeImage(); as img) {
             <figure class="main-figure">
-              <div class="main-image-frame">
+              <button
+                type="button"
+                class="main-image-frame main-image-trigger"
+                aria-label="Ampliar fotografía a pantalla completa"
+                (click)="openLightbox()"
+              >
                 <img [src]="img.url" [alt]="img.alt" loading="eager" />
-              </div>
+                <span class="zoom-hint" aria-hidden="true">Tocar para ampliar</span>
+              </button>
               @if (img.caption) {
                 <figcaption class="figure-caption">{{ img.caption }}</figcaption>
               }
@@ -88,6 +94,14 @@
           </div>
         </div>
       </section>
+    }
+    @if (lightboxOpen() && item.images.length > 0) {
+      <app-image-lightbox
+        [images]="item.images"
+        [initialIndex]="selectedImageIndex()"
+        (indexChange)="selectImage($event)"
+        (closed)="closeLightbox()"
+      />
     }
   </article>
 } @else {
