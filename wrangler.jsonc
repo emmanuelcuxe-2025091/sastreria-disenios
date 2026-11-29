@@ -1,0 +1,9 @@
+{
+  // Configuracion de Cloudflare Workers Static Assets para la SPA de Angular
+  "name": "sastreria-disenios",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./dist/sastreria-disenios/browser",
+    "not_found_handling": "single-page-application"
+  }
+}
