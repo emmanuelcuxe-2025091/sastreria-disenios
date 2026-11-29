@@ -1,0 +1,134 @@
+<section id="piezas" class="section section-catalog" aria-label="Catálogo de prendas">
+  <div class="container">
+    <div class="top-bar">
+      <div class="section-switcher" role="tablist" aria-label="Secciones de prendas">
+        <button
+          type="button"
+          role="tab"
+          class="switch-btn"
+          [class.is-active]="activeSection() === 'opciones'"
+          [attr.aria-selected]="activeSection() === 'opciones'"
+          (click)="selectSection('opciones')"
+        >
+          <span class="switch-label">Opciones de prendas</span>
+          <span class="switch-count">{{ catalog.sectionCounts().opciones }}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="switch-btn"
+          [class.is-active]="activeSection() === 'creadas'"
+          [attr.aria-selected]="activeSection() === 'creadas'"
+          (click)="selectSection('creadas')"
+        >
+          <span class="switch-label">Prendas creadas</span>
+          <span class="switch-count">{{ catalog.sectionCounts().creadas }}</span>
+        </button>
+      </div>
+
+      <a
+        class="btn btn-primary add-cta"
+        routerLink="/agregar"
+        [queryParams]="{ seccion: activeSection() }"
+      >
+        + Agregar prenda
+      </a>
+    </div>
+
+    <div class="section-row">
+      <app-section-header
+        [eyebrow]="sectionMeta().eyebrow"
+        [title]="sectionMeta().title"
+        [description]="sectionMeta().description"
+        headingLevel="h1"
+      />
+    </div>
+
+    <div class="catalog-toolbar" aria-label="Búsqueda y filtros por tipo de ropa">
+      <div class="search-field">
+        <label class="sr-only" for="garment-search">Buscar prendas</label>
+        <input
+          id="garment-search"
+          type="search"
+          class="search-input"
+          placeholder="Buscar por nombre, tejido (lana, cachemira, lino...), código o año..."
+          [value]="catalog.filter().search"
+          (input)="onSearchInput($event)"
+        />
+        @if (catalog.filter().search) {
+          <button
+            type="button"
+            class="clear-btn"
+            aria-label="Limpiar búsqueda"
+            (click)="clearSearch()"
+          >
+            ✕
+          </button>
+        }
+      </div>
+
+      <div class="category-bar" role="group" aria-label="Filtrar por tipo de ropa">
+        <button
+          type="button"
+          class="filter-chip"
+          [class.is-active]="isAllSelected()"
+          [attr.aria-pressed]="isAllSelected()"
+          (click)="selectAllCategories()"
+        >
+          Todas
+          <span class="chip-count">{{ catalog.totalSectionGarments() }}</span>
+        </button>
+
+        @for (category of catalog.categories(); track category.id) {
+          <button
+            type="button"
+            class="filter-chip"
+            [class.is-active]="isCategorySelected(category.id)"
+            [attr.aria-pressed]="isCategorySelected(category.id)"
+            (click)="toggleCategory(category.id)"
+          >
+            {{ category.label }}
+            <span class="chip-count">{{ catalog.categoryCounts().get(category.id) ?? 0 }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="results-bar" aria-live="polite">
+        <p class="results-summary">
+          Mostrando <strong>{{ catalog.filteredGarments().length }}</strong>
+          {{ catalog.filteredGarments().length === 1 ? 'prenda' : 'prendas' }}
+          @if (catalog.activeFilterCount() > 0) {
+            <span>con filtros activos</span>
+          }
+        </p>
+
+        @if (catalog.activeFilterCount() > 0) {
+          <button type="button" class="reset-link" (click)="resetFilters()">
+            Restablecer filtros
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (catalog.filteredGarments().length > 0) {
+      <div class="garment-grid">
+        @for (garment of catalog.filteredGarments(); track garment.id; let idx = $index) {
+          <app-garment-card [garment]="garment" [priority]="idx < 3" />
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="eyebrow">Sin coincidencias</span>
+        <h3>No encontramos prendas con los criterios seleccionados</h3>
+        <p>
+          Pruebe con otro término de búsqueda o restablezca los filtros para ver todas las prendas
+          de esta sección.
+        </p>
+        <button type="button" class="btn btn-primary" (click)="resetFilters()">
+          Ver todas las prendas
+        </button>
+      </div>
+    }
+  </div>
+</section>
