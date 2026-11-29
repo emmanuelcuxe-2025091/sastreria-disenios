@@ -7,6 +7,7 @@ describe('CatalogStateService', () => {
   let service: CatalogStateService;
 
   beforeEach(async () => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         CatalogStateService,
@@ -15,6 +16,10 @@ describe('CatalogStateService', () => {
     });
     service = TestBed.inject(CatalogStateService);
     await service.ensureLoaded();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('loads reference options and created garments in separate sections', () => {
@@ -96,5 +101,73 @@ describe('CatalogStateService', () => {
     expect(related.length).toBe(3);
     expect(related.every((item) => item.section === garment!.section)).toBe(true);
     expect(related.some((item) => item.slug === garment!.slug)).toBe(false);
+  });
+
+  it('adds new garments to opciones and creadas with custom specs and max 10 images', () => {
+    const twelveImages = Array.from({ length: 12 }, (_, i) => `data:image/png;base64,IMG${i}`);
+    const added = service.addGarment({
+      section: 'opciones',
+      category: 'sastreria-femenina',
+      title: 'Blazer Referencia Expert',
+      description: 'Blazer entallado de referencia en lana fría azul marino.',
+      month: 5,
+      year: 2026,
+      images: twelveImages,
+      customSpecs: [
+        { subtitle: 'Tejido', description: 'Lana fría italiana' },
+        { subtitle: 'Forro', description: 'Seda natural' },
+      ],
+    });
+
+    expect(added.section).toBe('opciones');
+    expect(added.createdDateLabel).toBe('Mayo 2026');
+    expect(added.images.length).toBe(10);
+    expect(added.customSpecs?.length).toBe(2);
+    expect(service.sectionCounts().opciones).toBe(7);
+    expect(service.getGarmentBySlug(added.slug)?.name).toBe('Blazer Referencia Expert');
+  });
+
+  it('adds custom garment categories and spec subtitle options without duplicates', () => {
+    const initialCats = service.categories().length;
+    const addedCat = service.addCategory('Pantalones a Medida');
+    expect(addedCat?.id).toBe('pantalones-a-medida');
+    expect(service.categories().length).toBe(initialCats + 1);
+
+    // Deduplicates case/accent-insensitively
+    service.addCategory('pantalones a medida');
+    expect(service.categories().length).toBe(initialCats + 1);
+
+    const initialSubs = service.specSubtitles().length;
+    const addedSub = service.addSpecSubtitle('Tipo de Solapa');
+    expect(addedSub).toBe('Tipo de Solapa');
+    expect(service.specSubtitles().length).toBe(initialSubs + 1);
+
+    expect(service.removeCategory('pantalones-a-medida')).toBe(true);
+    expect(service.categories().length).toBe(initialCats);
+
+    expect(service.removeSpecSubtitle('Tipo de Solapa')).toBe(true);
+    expect(service.specSubtitles().length).toBe(initialSubs);
+  });
+
+  it('updates an existing garment cleanly across all options', () => {
+    const target = service.getGarmentBySlug('traje-cruzado-azul-medianoche');
+    expect(target).not.toBeNull();
+
+    const updated = service.updateGarment(target!.id, {
+      section: 'opciones',
+      category: 'gala-y-etiqueta',
+      title: 'Traje Editado Expert',
+      description: 'Actualización completa de la ficha de prueba.',
+      month: 3,
+      year: 2026,
+      images: ['data:image/png;base64,UPDATED='],
+      customSpecs: [{ subtitle: 'Tejido principal', description: 'Cachemira y seda' }],
+    });
+
+    expect(updated?.name).toBe('Traje Editado Expert');
+    expect(updated?.section).toBe('opciones');
+    expect(updated?.category).toBe('gala-y-etiqueta');
+    expect(updated?.createdDateLabel).toBe('Marzo 2026');
+    expect(updated?.customSpecs?.[0].description).toBe('Cachemira y seda');
   });
 });

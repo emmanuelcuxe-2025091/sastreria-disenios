@@ -11,6 +11,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { APP_ENVIRONMENT } from '../../core/config/catalog.tokens';
+import { CustomSpecItem } from '../../core/models/catalog.models';
 import { CatalogStateService } from '../../core/services/catalog-state.service';
 import { GarmentCardComponent } from '../../shared/components/garment-card/garment-card';
 
@@ -43,6 +44,11 @@ export class GarmentDetailPageComponent implements OnInit {
   protected readonly categoryLabel = computed(() => {
     const item = this.garment();
     return item ? this.catalog.getCategoryLabel(item.category) : '';
+  });
+
+  protected readonly specRows = computed<readonly CustomSpecItem[]>(() => {
+    const item = this.garment();
+    return item ? this.catalog.extractSpecRows(item) : [];
   });
 
   protected readonly relatedGarments = computed(() => {
