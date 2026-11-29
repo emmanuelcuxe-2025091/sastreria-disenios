@@ -33,6 +33,11 @@
 }
 
 .main-image-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   background-color: var(--color-bg-alt);
@@ -43,6 +48,26 @@
     object-fit: cover;
     object-position: center top;
   }
+}
+
+.main-image-trigger {
+  cursor: zoom-in;
+  touch-action: manipulation;
+}
+
+.zoom-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  padding: 0.32rem 0.7rem;
+  background: rgba(16, 36, 77, 0.82);
+  color: #f6d697;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
 }
 
 .figure-caption {
