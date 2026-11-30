@@ -30,6 +30,7 @@ describe('App', () => {
     expect(element.querySelector('footer')).toBeNull();
     expect(element.querySelector('.brand-name')?.textContent).toContain('Expert');
     expect(element.querySelector('.brand-est')?.textContent).toContain('Desde 2014');
+    expect(element.querySelector('.menu-toggle')).toBeNull();
     expect(element.querySelector('app-splash-loader')).toBeTruthy();
   });
 });
