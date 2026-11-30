@@ -73,6 +73,9 @@
 
           <div class="dossier-actions">
             <a class="btn btn-primary" [routerLink]="['/editar', item.slug]">Editar prenda</a>
+            <button type="button" class="btn btn-danger-outline" (click)="requestDelete()">
+              Eliminar prenda
+            </button>
             <a class="btn btn-outline" routerLink="/">Volver al inicio</a>
           </div>
         </section>
@@ -101,6 +104,17 @@
         [initialIndex]="selectedImageIndex()"
         (indexChange)="selectImage($event)"
         (closed)="closeLightbox()"
+      />
+    }
+
+    @if (confirmDeleteOpen()) {
+      <app-confirm-dialog
+        title="¿Está seguro de eliminar esta prenda?"
+        [message]="deleteDialogMessage()"
+        confirmLabel="Sí, eliminar"
+        cancelLabel="Cancelar"
+        (confirmed)="confirmDelete()"
+        (cancelled)="cancelDelete()"
       />
     }
   </article>

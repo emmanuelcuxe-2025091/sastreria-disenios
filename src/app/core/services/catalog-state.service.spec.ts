@@ -170,4 +170,14 @@ describe('CatalogStateService', () => {
     expect(updated?.createdDateLabel).toBe('Marzo 2026');
     expect(updated?.customSpecs?.[0].description).toBe('Cachemira y seda');
   });
+
+  it('deletes a garment from the catalog and removes it from future lookups', () => {
+    const target = service.getGarmentBySlug('traje-cruzado-azul-medianoche');
+    expect(target).not.toBeNull();
+    const initialTotal = service.totalGarments();
+
+    expect(service.deleteGarment(target!.id)).toBe(true);
+    expect(service.totalGarments()).toBe(initialTotal - 1);
+    expect(service.getGarmentBySlug('traje-cruzado-azul-medianoche')).toBeNull();
+  });
 });
