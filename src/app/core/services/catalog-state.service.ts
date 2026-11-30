@@ -22,6 +22,7 @@ import {
 
 const STORAGE_KEY = 'expert_custom_garments_v1';
 const EDITED_GARMENTS_KEY = 'expert_edited_garments_v1';
+const DELETED_GARMENTS_KEY = 'expert_deleted_garments_v1';
 const CUSTOM_CATEGORIES_KEY = 'expert_custom_categories_v1';
 const DELETED_CATEGORIES_KEY = 'expert_deleted_categories_v1';
 const CUSTOM_SUBTITLES_KEY = 'expert_custom_subtitles_v1';
@@ -216,9 +217,12 @@ export class CatalogStateService {
       ]);
       const storedCustom = this.readStorageArray<unknown>(STORAGE_KEY).filter(isValidStoredGarment);
       const editedMap = this.readEditedMap();
+      const deletedIds = new Set(this.readStorageArray<string>(DELETED_GARMENTS_KEY));
       const existingIds = new Set(garments.map((item) => item.id));
       const uniqueCustom = storedCustom.filter((item) => !existingIds.has(item.id));
-      const merged = [...uniqueCustom, ...garments].map((item) => editedMap[item.id] ?? item);
+      const merged = [...uniqueCustom, ...garments]
+        .filter((item) => !deletedIds.has(item.id))
+        .map((item) => editedMap[item.id] ?? item);
 
       this._garments.set(merged);
       this._milestones.set(milestones);
@@ -445,6 +449,36 @@ export class CatalogStateService {
     }));
 
     return updated;
+  }
+
+  deleteGarment(garmentId: string): boolean {
+    const exists = this._garments().some((item) => item.id === garmentId);
+    if (!exists) {
+      return false;
+    }
+
+    this._garments.update((list) => list.filter((item) => item.id !== garmentId));
+
+    const customList = this.readStorageArray<Garment>(STORAGE_KEY);
+    if (customList.some((item) => item.id === garmentId)) {
+      this.writeStorageArray(
+        STORAGE_KEY,
+        customList.filter((item) => item.id !== garmentId),
+      );
+    }
+
+    const editedMap = this.readEditedMap();
+    if (garmentId in editedMap) {
+      delete editedMap[garmentId];
+      this.writeEditedMap(editedMap);
+    }
+
+    const deletedIds = this.readStorageArray<string>(DELETED_GARMENTS_KEY);
+    if (!deletedIds.includes(garmentId)) {
+      this.writeStorageArray(DELETED_GARMENTS_KEY, [...deletedIds, garmentId]);
+    }
+
+    return true;
   }
 
   extractSpecRows(garment: Garment): readonly CustomSpecItem[] {

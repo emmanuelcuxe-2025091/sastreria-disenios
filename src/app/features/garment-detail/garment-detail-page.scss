@@ -176,6 +176,18 @@
   margin-top: 0.5rem;
 }
 
+.btn-danger-outline {
+  background-color: var(--color-surface);
+  color: #b91c1c;
+  border-color: #dc2626;
+
+  &:hover {
+    background-color: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+  }
+}
+
 .related-section {
   margin-top: clamp(2.75rem, 6vw, 4.5rem);
   padding-top: clamp(2.25rem, 5vw, 3.5rem);
